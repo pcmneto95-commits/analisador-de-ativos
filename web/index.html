@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisador de Ativos</title>
+<script src="tema.js"></script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca"><span class="marca-ponto" aria-hidden="true"></span>Analisador de Ativos</div>
+    <div class="topo-dir">
+      <div class="topo-aviso">Apoio à decisão. Não opera sozinho e não é recomendação de investimento.</div>
+      <button type="button" id="tema" class="botao-tema" aria-pressed="false" title="Alternar entre tema claro e escuro">Tema escuro</button>
+    </div>
+  </div>
+</header>
+
+<main class="pagina">
+  <nav class="abas" role="tablist" aria-label="Seções">
+    <button type="button" class="aba on" id="t-analise" role="tab" aria-selected="true" aria-controls="aba-analise">Análise</button>
+    <button type="button" class="aba" id="t-diario" role="tab" aria-selected="false" aria-controls="aba-diario">Diário de operações <span class="aba-n" id="t-diario-n"></span></button>
+  </nav>
+
+  <div id="aba-analise" role="tabpanel" aria-labelledby="t-analise">
+  <form id="formulario" class="card form" autocomplete="off">
+    <div class="campo campo-ativo">
+      <label for="ativo">1. Ativo (nome ou sigla)</label>
+      <input id="ativo" type="text" placeholder="Bitcoin, ETH, Apple, PETR4, ouro..." maxlength="60" spellcheck="false">
+      <ul id="sugestoes" class="sugestoes" hidden></ul>
+      <div id="escolhido" class="escolhido" hidden></div>
+      <div class="atalhos" id="atalhos"></div>
+    </div>
+    <div class="campo">
+      <label for="data">2. Dia</label>
+      <input id="data" type="date">
+    </div>
+    <div class="campo">
+      <label for="hora">3. Horário <span class="dica">(vazio = agora)</span></label>
+      <input id="hora" type="time">
+    </div>
+    <div class="campo">
+      <span class="rotulo-campo" id="rot-intervalo">4. Intervalo das barras</span>
+      <div class="segmentos" role="radiogroup" aria-labelledby="rot-intervalo" id="intervalos"></div>
+    </div>
+    <div class="campo campo-acao">
+      <button id="analisar" type="submit" class="botao">Analisar</button>
+    </div>
+    <details class="opcoes">
+      <summary>Opções (capital, risco, modo rápido)</summary>
+      <div class="opcoes-in">
+        <label>Capital <input id="capital" type="number" min="1" step="any" value="10000"></label>
+        <label>Risco por operação (%) <input id="risco" type="number" min="0.1" max="10" step="any" value="1"></label>
+        <label class="marca-check"><input id="rapido" type="checkbox"> Modo rápido (só preços, sem outros intervalos, correlações e sentimento)</label>
+      </div>
+    </details>
+  </form>
+
+  <details class="card ajuda">
+    <summary>Como ler esta tela (30 segundos)</summary>
+    <ul>
+      <li><b>Parecer</b>: resume todos os estudos em COMPRA, VENDA ou AGUARDAR, com a confiança. AGUARDAR é uma resposta válida e frequente.</li>
+      <li><b>Medidor</b>: de -100 (baixa forte) a +100 (alta forte). Perto do meio = sem tendência clara.</li>
+      <li><b>Gráfico</b>: as linhas amarela, rosa e roxa são as médias MA(7), MA(25) e MA(99), as mesmas da Binance.</li>
+      <li><b>Gatilhos</b>: eventos recentes que muita gente acompanha. Só vale confirmar com o <b>fechamento</b> da barra.</li>
+      <li>Verde/▲ = alta, vermelho/▼ = baixa, cinza/＝ = neutro. Nenhum número aqui é garantia.</li>
+    </ul>
+  </details>
+
+  <section id="estado" class="estado" role="status" aria-live="polite">
+    Escolha o ativo, o dia, o horário e o intervalo e clique em <b>Analisar</b>.
+  </section>
+
+  <div id="resultado" hidden>
+    <div class="cab-resultado">
+      <div>
+        <h1 id="r-ativo"></h1>
+        <p id="r-sub" class="mut"></p>
+        <div id="r-frescor" class="frescor" hidden></div>
+      </div>
+      <div class="cab-botoes">
+        <button type="button" id="atualizar" class="botao-sec">Atualizar</button>
+        <button type="button" id="registrar" class="botao-sec">Registrar no diário</button>
+        <button type="button" id="baixar" class="botao-sec">Baixar relatório (.txt)</button>
+      </div>
+    </div>
+    <div id="r-alerta" class="alerta" hidden></div>
+
+    <div class="grade g3">
+      <section class="card veredito" id="c-veredito"></section>
+      <section class="card" id="c-medidor"></section>
+      <section class="card" id="c-placar"></section>
+    </div>
+
+    <section class="card">
+      <div class="card-tit">Gráfico <span class="mut" id="g-sub"></span></div>
+      <div class="g-barra-topo">
+        <div class="g-controles" id="g-controles" role="group" aria-label="O que mostrar no gráfico"></div>
+        <div class="g-cenarios" id="g-cenarios" role="group" aria-label="Cenário no gráfico"></div>
+      </div>
+      <div class="grafico-caixa" id="g-caixa">
+        <div class="legenda-hud" id="g-legenda" aria-live="polite"></div>
+        <div id="grafico" class="grafico" aria-label="Gráfico de candles com médias"></div>
+        <div id="g-overlay" class="overlay" aria-hidden="true"></div>
+      </div>
+      <div class="minis" id="g-minis"></div>
+      <div class="legenda-zonas" id="g-leg-zonas"></div>
+      <div class="leitura-rapida" id="g-leitura" hidden></div>
+    </section>
+
+    <section class="card painel" id="c-painel" aria-label="Painel interativo da análise"></section>
+
+    <section class="card" id="c-zonas"></section>
+
+    <section class="card" id="c-pesquisa"></section>
+
+    <div class="grade g3">
+      <section class="card" id="c-gatilhos"></section>
+      <section class="card" id="c-vivo"></section>
+      <section class="card" id="c-plano"></section>
+    </div>
+
+    <div class="grade g2">
+      <section class="card" id="c-fatores"></section>
+      <section class="card" id="c-mtf"></section>
+    </div>
+
+    <section class="card" id="c-ferramentas"></section>
+    <section class="card" id="c-relatorio"></section>
+  </div>
+  </div>
+
+  <div id="aba-diario" role="tabpanel" aria-labelledby="t-diario" hidden>
+    <div class="card dia-aviso">
+      <b>Para que serve:</b> registrar cada operação do treino (conta demo) <b>antes</b> de entrar, com stop definido, e fechar quando sair.
+      O diário calcula a taxa de acerto, o resultado em <b>R</b> (1R = o que você arriscava no stop) e mostra se o parecer ajudou.
+      Os dados ficam só no seu computador (relatorios/diario.json). Nada é enviado a corretora.
+    </div>
+
+    <section class="card" id="d-nova">
+      <div class="card-tit">Nova operação <span class="mut" id="d-origem"></span></div>
+      <form id="d-form" class="dia-form" autocomplete="off">
+        <div class="campo"><label for="d-ticker">Ativo (sigla)</label><input id="d-ticker" type="text" maxlength="20" placeholder="ETH-USD" spellcheck="false" required></div>
+        <div class="campo"><label for="d-lado">Lado</label>
+          <select id="d-lado"><option value="compra">▲ Compra</option><option value="venda">▼ Venda</option></select></div>
+        <div class="campo"><label for="d-inter">Intervalo</label>
+          <select id="d-inter"><option value="">-</option><option value="5m">5 min</option><option value="15m">15 min</option><option value="1h">1 hora</option><option value="1d">1 dia</option></select></div>
+        <div class="campo"><label for="d-ent">Entrada (preço)</label><input id="d-ent" type="number" step="any" min="0" required></div>
+        <div class="campo"><label for="d-stop">Stop (obrigatório)</label><input id="d-stop" type="number" step="any" min="0" required></div>
+        <div class="campo"><label for="d-alvo">Alvo (opcional)</label><input id="d-alvo" type="number" step="any" min="0"></div>
+        <div class="campo"><label for="d-qtd">Quantidade (opcional)</label><input id="d-qtd" type="number" step="any" min="0"></div>
+        <div class="campo"><label for="d-custo">Custo ida e volta (%)</label><input id="d-custo" type="number" step="any" min="0" max="5" value="0.2"></div>
+        <div class="campo"><label for="d-data">Data/hora da entrada <span class="dica">(vazio = agora)</span></label><input id="d-data" type="datetime-local"></div>
+        <div class="campo dia-notas"><label for="d-notas">Notas (por que entrou?)</label><input id="d-notas" type="text" maxlength="500"></div>
+        <div class="campo campo-acao"><button type="submit" class="botao" id="d-salvar">Registrar</button></div>
+      </form>
+      <div id="d-msg" class="dia-msg" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="card" id="d-stats"></section>
+    <div class="grade g2">
+      <section class="card" id="d-parecer"></section>
+      <section class="card" id="d-curva"></section>
+    </div>
+    <section class="card" id="d-lista"></section>
+  </div>
+</main>
+
+<footer class="rodape">
+  Material educativo. Frequência histórica não é previsão. Day trade tem risco real de perda: opere só o que pode perder.
+</footer>
+
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

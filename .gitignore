@@ -1,0 +1,30 @@
+# Byte-compiled / cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+ENV/
+
+# Ferramentas de lint e testes
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Banco de dados e cache local (SQLite)
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+
+# Relatórios e históricos gerados localmente
+relatorios/
+
+# Variáveis de ambiente e sistema operacional
+.env
+.DS_Store
+Thumbs.db

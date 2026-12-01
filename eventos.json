@@ -1,0 +1,13 @@
+{
+  "_aviso": "Datas oficiais conferidas em Fed e BLS em outubro/2026. Elas podem mudar: confirme antes de operar. Adicione os seus eventos (ex.: Copom, IPCA, balanços) copiando uma linha. 'hora_et' é o horário de Nova York.",
+  "eventos": [
+    {"data": "2026-10-14", "hora_et": "08:30", "nome": "CPI EUA (inflação ao consumidor, setembro)", "impacto": "alto"},
+    {"data": "2026-10-15", "hora_et": "08:30", "nome": "PPI EUA (inflação ao produtor, setembro)", "impacto": "medio"},
+    {"data": "2026-10-28", "hora_et": "14:00", "nome": "FOMC: decisão de juros do Fed (coletiva às 14:30)", "impacto": "alto"},
+    {"data": "2026-11-06", "hora_et": "08:30", "nome": "Payroll EUA (empregos, outubro)", "impacto": "alto"},
+    {"data": "2026-11-10", "hora_et": "08:30", "nome": "CPI EUA (inflação ao consumidor, outubro)", "impacto": "alto"},
+    {"data": "2026-12-04", "hora_et": "08:30", "nome": "Payroll EUA (empregos, novembro)", "impacto": "alto"},
+    {"data": "2026-12-09", "hora_et": "14:00", "nome": "FOMC: decisão de juros do Fed (coletiva às 14:30)", "impacto": "alto"},
+    {"data": "2026-12-10", "hora_et": "08:30", "nome": "CPI EUA (inflação ao consumidor, novembro)", "impacto": "alto"}
+  ]
+}
