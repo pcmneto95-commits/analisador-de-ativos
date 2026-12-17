@@ -26,5 +26,6 @@ relatorios/
 
 # Variáveis de ambiente e sistema operacional
 .env
+.env.*
 .DS_Store
 Thumbs.db

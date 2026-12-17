@@ -62,13 +62,13 @@ flowchart TD
     CFG -.-> RSK
 
     DD -->|"1. Verifica TTL"| SQL
-    SQL -->|"Cache Hit"| DD
+    SQL -->|"Cache Hit / Fallback"| DD
     DD -->|"2. Cache Miss"| FNT
     FNT -->|"Fallback"| YF
     FNT --> VAL
     YF --> VAL
     VAL -->|"Dados Limpos"| DD
-    DD -->|"Salva Histórico"| SQL
+    DD -->|"3. Gravação idempotente (INSERT OR REPLACE)"| SQL
 
     DD --> REL
     REL --> IND
@@ -126,7 +126,7 @@ sequenceDiagram
         D->>V: validar_ohlcv_df(df, minimo_barras)
         V-->>D: DataFrame validado + avisos
         D->>D: ajustar_fuso() + sanear()
-        D->>C: salvar_ohlcv(ticker, intervalo, df)
+        D->>C: salvar_ohlcv(ticker, intervalo, df) [gravação idempotente]
     end
 
     S->>D: resolver_momento(pedido, df)

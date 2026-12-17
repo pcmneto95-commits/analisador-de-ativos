@@ -1,6 +1,6 @@
 # Analisador Pro — Análise Técnica e Apoio à Decisão
 
-![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Servidor Web](https://img.shields.io/badge/Web_Local-HTTP_%2B_Lightweight_Charts-0ECB81?style=for-the-badge)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Plotly_Interativo-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Cache_Local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
@@ -8,81 +8,91 @@
 ![Ruff](https://img.shields.io/badge/Ruff-Lint_%26_Format-D7FF64?style=for-the-badge&logo=ruff&logoColor=black)
 
 > [!IMPORTANT]
-> **Aviso Legal:** Este projeto tem finalidade estritamente educativa e de apoio à decisão. Ele **não** envia ordens para corretoras e **não** constitui recomendação de investimento.
+> **Aviso Legal:** Este projeto tem finalidade estritamente educativa e de apoio à decisão. Ele **não** envia ordens para corretoras, **não** utiliza APIs externas de IA generativa e **não** constitui recomendação de investimento.
 
 ---
 
-## O problema que o sistema resolve
+## Visão Geral e Funcionalidades
 
-Analisar ativos financeiros (criptomoedas, ações dos EUA, ações da B3, índices e futuros) costuma exigir múltiplas abas abertas para cruzar médias móveis, osciladores, suportes/resistências, notícias e gestão de risco — além de sofrer com lentidão de APIs gratuitas e gráficos visualmente poluídos.
+Analisar ativos financeiros (criptomoedas, ações dos EUA, ações da B3, índices, câmbio e futuros) normalmente exige cruzar múltiplos gráficos, osciladores, suportes/resistências, notícias e gestão de risco. O **Analisador Pro** centraliza esse fluxo em um motor único em Python com execução 100% local:
 
-O **Analisador Pro** centraliza todo esse fluxo em um único motor em Python com foco em **clareza visual, velocidade e confiabilidade dos dados**:
-
-* **Gráfico Dark Mode Interativo (Lightweight Charts & Plotly):**
-  * **HUD Dinâmico** no canto superior esquerdo exibindo em tempo real (`subscribeCrosshairMove`) Abertura, Máxima, Mínima, Fechamento, Variação % e valores de `MA(7)`, `MA(25)` e `MA(99)`.
-  * **Modo Foco:** exibe apenas a resistência mais próxima acima e o suporte mais próximo abaixo do preço (opacidade suave de 8%) e os 2 níveis mais relevantes do livro de ordens, com botão para expandir todas as zonas quando necessário.
-  * **Seletor de Cenário (`Compra` / `Venda` / `Ocultar Gatilhos`)** e bloco de **Leitura Rápida do Mercado** abaixo do gráfico explicando tendência, distância até o gatilho e relação Risco/Retorno em português simples.
-* **Relatório Completo Modernizado (4 Abas):** as 25 seções técnicas foram organizadas em mini-cards responsivos, badges coloridos de status, barras proporcionais de placar, medidor de tendência (`-100 a +100`), busca rápida de indicadores e botão **Copiar resumo**.
-* **Cache Local em SQLite (`WAL`):** armazena históricos OHLCV já baixados em `relatorios/cache_cotacoes.sqlite` com expiração configurável por intervalo (`5m`, `15m`, `1h`, `1d`) e fallback automático em caso de falha de rede.
-* **Validação Estrita com Pydantic:** protege o sistema contra retornos vazios, `NaN`, valores infinitos, colunas ausentes ou preços inconsistentes vindos do `yfinance`.
-* **Diário de Operações e Backtests:** registro local de operações em conta demo (métricas em **R**, fator de lucro e taxa de acerto) e scripts de backtest sem *look-ahead bias*.
+* **Três Interfaces Integradas sobre o Mesmo Motor:**
+  * **Site Local (`servidor.py` + `web/`):** interface HTTP local (`127.0.0.1`) com **Lightweight Charts**, tema claro/escuro, **HUD Dinâmico** (`OHLCV` e `MA(7)`, `MA(25)`, `MA(99)`), **Modo Foco** nas zonas de preço e livro de ordens, seletor de cenários (`Compra` / `Venda` / `Ocultar Gatilhos`), painel interativo por tópicos, relatório em 4 abas com busca e **Diário de Operações**.
+  * **Dashboard Streamlit (`interface.py` + `graficos_interativos.py`):** gráficos interativos de candlesticks e volume em Dark Mode com **Plotly**, linhas de entrada/stop/alvo e visualização do `historico.csv`.
+  * **Terminal / Monitor (`app.py` + `alertas.py` + `graficos.py`):** fluxo guiado ou por atalhos de linha única, monitoramento periódico e exportação de relatório `.txt`, gráficos `.png` e painel-resumo (`matplotlib`).
+* **Motor de Análise Técnica em 25 Seções (`relatorio.py`):**
+  * Cálculo de médias, IFR/RSI, MACD, ADX/DI, Estocástico, CCI, OBV, MFI, Supertrend, SAR parabólico, Ichimoku, Aroon, VWAP, pivôs, estrutura de mercado, padrões de candle, divergências, Fibonacci, alinhamento multitempo (`5m`, `15m`, `1h`, `1d`), zonas históricas de suporte/resistência, fluxo estilo Binance, correlações, sentimento, pesquisa RSS/CoinGecko, probabilidade histórica, plano de risco (ATR) e parecer final (`COMPRA`, `VENDA` ou `AGUARDAR`).
+* **Cache Local em SQLite WAL (`cache_db.py`):**
+  * Armazena históricos OHLCV em `relatorios/cache_cotacoes.sqlite` com TTL configurável por intervalo (`5m`: 60s, `15m`: 180s, `1h`: 300s, `1d`: 1800s), gravação **idempotente** por chave primária `(ticker, intervalo, ts)` / `(ticker, intervalo)` via `INSERT OR REPLACE` e reserva automática (*fallback* offline) quando a rede falha.
+* **Validação Estrita com Pydantic (`validacao.py`):**
+  * Modelos `BarraOHLCV`, `NoticiaYahoo` e `FundamentosYahoo` protegem os cálculos contra retornos vazios, valores `NaN`/infinitos, colunas ausentes e inconsistências entre máxima e mínima.
+* **Diário de Operações e Backtests sem *Look-Ahead Bias*:**
+  * `diario.py` registra operações em `relatorios/diario.json` com escrita atômica (`.tmp` + `os.replace`), backup automático (`.bak`) em caso de corrupção e cálculo de métricas em **R** e fator de lucro.
+  * Scripts `backtest.py`, `backtest_5m.py`, `backtest_abertura.py` e `conferir_mercado.py` avaliam a eficácia histórica dos sinais.
 
 ---
 
-## Arquitetura do Sistema
+## Arquitetura e Fluxo de Dados
 
 ```mermaid
 flowchart TD
-    subgraph Entradas["Camada de Entrada"]
+    subgraph Entradas["Camada de Entrada (3 Interfaces)"]
         WEB["Site Local (servidor.py + web/)"]
-        ST["Streamlit (interface.py + Plotly)"]
-        CLI["Terminal / Monitor (app.py)"]
+        ST["Dashboard Streamlit (interface.py + Plotly)"]
+        CLI["Terminal / Monitor (app.py + alertas.py)"]
     end
 
-    subgraph Nucleo["Dados, Cache e Validação"]
-        DD["dados.py"]
-        SQL["Cache SQLite (cache_db.py)"]
+    subgraph Nucleo["Dados, Cache Idempotente e Validação"]
+        DD["Orquestração e Saneamento (dados.py)"]
+        SQL["Cache SQLite WAL (cache_db.py)"]
         VAL["Validação Pydantic (validacao.py)"]
-        EXT["Binance / Bybit / Alpaca / yfinance"]
+        EXT["Fontes: Binance / Bybit / Alpaca / yfinance"]
     end
 
-    subgraph Motor["Motor de Análise"]
-        REL["relatorio.py + indicadores + zonas + risco + parecer"]
+    subgraph Motor["Motor de Análise (25 Seções)"]
+        REL["relatorio.py + indicadores + placar + zonas + risco + parecer"]
+    end
+
+    subgraph Saida["Saídas Visuais e Persistência Local"]
+        OUT["Lightweight Charts / Plotly / PNG / TXT / CSV / diario.json"]
     end
 
     WEB --> DD
     ST --> DD
     CLI --> DD
-    DD <-->|"TTL / Reserva Offline"| SQL
-    DD --> EXT --> VAL --> DD
+    DD -->|"1. Verifica TTL (5m..1d)"| SQL
+    SQL -->|"Cache Hit / Fallback Offline"| DD
+    DD -->|"2. Cache Miss"| EXT
+    EXT -->|"Dados brutos"| VAL
+    VAL -->|"OHLCV limpo"| DD
+    DD -->|"3. Gravação idempotente (INSERT OR REPLACE)"| SQL
     DD --> REL
-    REL --> WEB
-    REL --> ST
-    REL --> CLI
+    REL --> OUT
 ```
 
-Para ver os diagramas detalhados de **Arquitetura**, **Sequência UML** e **Classes/Módulos UML**, acesse [ARQUITETURA.md](./ARQUITETURA.md).
+Para os diagramas detalhados de **Arquitetura**, **Sequência UML** e **Classes/Módulos UML**, consulte [ARQUITETURA.md](./ARQUITETURA.md). Para o guia detalhado de uso de cada comando e backtest, consulte [LEIA-ME.md](./LEIA-ME.md).
 
 ---
 
-## Estrutura de Pastas
+## Estrutura do Projeto
 
 ```text
 analisador_pro/
 ├── app.py                     # Interface de terminal (fluxo guiado, atalhos e monitor)
-├── servidor.py                # Servidor HTTP local para a interface web moderna
+├── servidor.py                # Servidor HTTP local (127.0.0.1) para a interface web
 ├── interface.py               # Dashboard interativo em Streamlit + Plotly
 ├── config.py                  # Configurações globais (intervalos, pesos, risco, cache TTL)
 ├── dados.py                   # Orquestração de download, saneamento e corte temporal
-├── cache_db.py                # Cache local em SQLite (WAL) para séries OHLCV
+├── cache_db.py                # Cache local em SQLite (WAL) idempotente para séries OHLCV
 ├── validacao.py               # Modelos Pydantic (BarraOHLCV, NoticiaYahoo, FundamentosYahoo)
-├── fontes.py                  # Coleta de alta velocidade (Binance, Bybit, Alpaca)
-├── frescor.py                 # Medição de atraso em minutos da cotação
-├── ativos.py                  # Catálogo local + busca no Yahoo Finance
+├── fontes.py                  # Coleta rápida (Binance, Bybit, Alpaca) com fallback Yahoo
+├── frescor.py                 # Medição de atraso em minutos da última barra
+├── ativos.py                  # Catálogo local + resolução de tickers no Yahoo Finance
 ├── indicadores.py             # Médias, IFR/RSI, MACD, ADX, Estocástico, CCI, OBV, MFI
-├── placar.py                  # Placar ponderado (alta / baixa / neutra)
+├── placar.py                  # Placar ponderado (alta / baixa / neutra) e probabilidade
 ├── analises.py                # VWAP, pivôs, estrutura, candles, divergências e Fibonacci
-├── tendencia.py               # Quadro de ferramentas de medição de tendência (-100 a +100)
+├── leitura.py                 # Classificação de osciladores e regime de oscilação
+├── tendencia.py               # Quadro de ferramentas de tendência (-100 a +100)
 ├── zonas.py                   # Zonas históricas de suporte/resistência e paredes do livro
 ├── visao_binance.py           # Médias MA(7/25/99), gatilhos de rompimento e fluxo ao vivo
 ├── multitempo.py              # Alinhamento entre 5m, 15m, 1h e 1d
@@ -93,61 +103,81 @@ analisador_pro/
 ├── relatorio.py               # Consolidação das 25 seções e exportação (.txt / .csv)
 ├── graficos.py                # Geração de gráficos e painel estático (matplotlib)
 ├── graficos_interativos.py    # Gráficos interativos de candlesticks em Dark Mode (Plotly)
-├── diario.py                  # Persistência e métricas do diário de operações
+├── diario.py                  # Persistência atômica e métricas em R do diário
 ├── alertas.py                 # Monitoramento periódico no terminal
 ├── backtest.py                # Backtest e calibração de pesos do placar
 ├── backtest_5m.py             # Backtest intradiário de 5 minutos a favor da tendência
 ├── backtest_abertura.py       # Backtest da estratégia de abertura + volume contrário
-├── test_analisador.py         # Suíte de testes unitários e de integração
+├── conferir_mercado.py        # Conferência de fontes, indicadores e calibração
+├── testar_fontes.py           # Diagnóstico de latência e atraso das fontes de dados
+├── test_analisador.py         # Suíte de testes unitários e de integração (unittest)
 ├── eventos.json               # Calendário de eventos macroeconômicos
 ├── requirements.txt           # Dependências Python do projeto
-├── ARQUITETURA.md             # Documentação técnica e diagramas UML em Mermaid
+├── .gitignore                 # Ignora cache SQLite, relatórios, __pycache__ e .env*
 ├── .streamlit/config.toml     # Tema Dark Mode padrão para o Streamlit
-└── web/                       # Frontend da interface web local (HTML, CSS, JS, Lightweight Charts)
+├── ARQUITETURA.md             # Documentação técnica e diagramas UML em Mermaid
+├── LEIA-ME.md                 # Guia completo de uso, atalhos e backtests
+└── web/                       # Frontend local (HTML, CSS, JS, Lightweight Charts)
 ```
 
 ---
 
-## Como Instalar e Rodar Localmente
+## Como Instalar e Executar Localmente
 
 ### 1. Pré-requisitos
 * **Python 3.11+** instalado (testado em Python 3.13).
 
 ### 2. Instalação
-Clone o repositório, entre na pasta do projeto e instale as dependências:
+Entre na pasta do projeto (`analisador_pro/`) e instale as dependências:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Executar a aplicação
+### 3. Executar uma das 3 interfaces
 
-Escolha uma das 3 interfaces disponíveis:
-
-* **Site Local Moderno (Recomendado — Lightweight Charts + Dark Mode):**
+* **Site Local (Recomendado — Lightweight Charts + Diário + Abas):**
   ```bash
   python servidor.py
   ```
-  Acesse no navegador: `http://127.0.0.1:8000`
+  Acesse no navegador: `http://127.0.0.1:8000` (vinculado estritamente ao `localhost`).
 
-* **Dashboard Streamlit (Plotly Interativo):**
+* **Dashboard Streamlit (Plotly Dark Mode Interativo):**
   ```bash
   streamlit run interface.py
   ```
 
-* **Terminal (Modo Guiado ou Atalhos):**
+* **Terminal (Fluxo Guiado, Atalhos e Monitor):**
   ```bash
   python app.py
   ```
-  > Dica: para testar sem internet, utilize o ativo sintético `TESTE` (ex.: `TESTE 1h`).
+  > Dica: para testar offline com dados sintéticos, utilize o ativo `TESTE` (ex.: `TESTE 1h`).
 
-### 4. Qualidade de Código e Testes
+### 4. Backtests e Conferência
+```bash
+python backtest.py
+python backtest_5m.py
+python backtest_abertura.py
+python conferir_mercado.py
+```
+
+---
+
+## Qualidade de Código, Segurança e Testes
 
 ```bash
-# Formatar e verificar lint com Ruff
+# Compilação de sintaxe Python
+python -m compileall -q .
+
+# Formatação e lint com Ruff
 ruff format --check .
 ruff check --ignore BLE001,S110,S112 .
 
-# Rodar a suíte de testes
+# Suíte de testes automatizados (sem necessidade de internet)
 python -m unittest -v
 ```
+
+> [!NOTE]
+> Em ambientes Windows ou execuções sandboxed com permissão de reuso de socket (`SO_REUSEADDR`), o teste `TestRobustez.test_porta_ocupada_usa_a_proxima` pode falhar pontualmente por permitir o bind simultâneo na mesma porta (`120/121` testes aprovados nesse cenário).
+>
+> **Segurança:** o projeto não exige chaves de API de terceiros para rodar localmente (a chave opcional da Alpaca via variáveis de ambiente é restrita a ações dos EUA). Arquivos locais como `.env`, `.env.*`, `*.sqlite*` e `relatorios/` estão protegidos pelo `.gitignore`.
